@@ -1,0 +1,9 @@
+{
+  "name": "Muhasaba",
+  "short_name": "Muhasaba",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1f7a4d",
+  "theme_color": "#1f7a4d",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}

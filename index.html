@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Muhasaba">
+<title>Muhasaba</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root { color-scheme: light dark; --bg: #f4f4f1; --card: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #e2e2dd; --green: #1f7a4d; --on-green: #fff; --red: #b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121211; --card: #1d1d1b; --text: #ededea; --muted: #9c9c96; --line: #33332f; --green: #5cc48e; --on-green: #0c2418; --red: #f2908a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, sans-serif; padding: env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom)); }
+  main { max-width: 480px; margin: 0 auto; }
+  button, input, select { font: inherit; color: inherit; }
+  button { min-height: 44px; min-width: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; }
+  button:disabled { opacity: .35; }
+  input, select { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 0 10px; width: 100%; }
+  h2 { font-size: 17px; margin: 24px 0 8px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 8px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .done { color: var(--green); }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+  .days button { min-width: 0; padding: 4px 0; font-size: 13px; }
+  .days button[aria-pressed="true"] { border: 2px solid var(--green); font-weight: 600; }
+  .check[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--on-green); }
+  .stepper { display: flex; gap: 6px; }
+  .stepper input { width: 64px; text-align: center; }
+  progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--green); }
+  .link { border: 0; background: none; color: var(--muted); text-decoration: underline; }
+  .danger { color: var(--red); }
+</style>
+</head>
+<body>
+<main>
+  <h1 lang="ar" dir="rtl" style="text-align:center;font-size:24px;margin:8px 0 0">مُحَاسَبَةٌ</h1>
+  <div class="row" style="margin-top:12px">
+    <button id="prev" aria-label="Прошлая неделя">‹</button>
+    <strong id="weekTitle"></strong>
+    <button id="next" aria-label="Следующая неделя">›</button>
+  </div>
+  <div class="days" id="days"></div>
+
+  <div class="card">
+    <div class="muted">Минимум недели</div>
+    <strong id="weekTotal"></strong>
+  </div>
+
+  <h2 id="dayTitle"></h2>
+  <div id="items"></div>
+
+  <h2 id="monthTitle"></h2>
+  <div class="card" id="month"></div>
+
+  <details id="settings">
+    <summary style="padding:16px 0;cursor:pointer">Настроить дела и минимумы</summary>
+    <div id="edit"></div>
+    <form class="card" id="add">
+      <strong>Новое дело</strong>
+      <p><input name="name" placeholder="Название" required maxlength="40"></p>
+      <p><select name="type">
+        <option value="check">Галочка (сделано или нет)</option>
+        <option value="pages">Страницы</option>
+      </select></p>
+      <button>Добавить</button>
+    </form>
+    <div class="card">
+      <strong>Резервная копия</strong>
+      <p class="muted">Отметки хранятся только на этом устройстве. Изредка сохраняй копию в «Файлы».</p>
+      <button id="export">Сохранить копию</button>
+      <p><label class="muted">Восстановить из копии<input type="file" id="import" accept=".json,application/json"></label></p>
+    </div>
+  </details>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
