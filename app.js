@@ -5,7 +5,7 @@ const defaults = () => ({
   items: [
     ['Коран', 'pages'], ['Книги', 'pages'], ['Утренние азкары', 'check'],
     ['Вечерние азкары', 'check'], ['Тахаджуд', 'check'], ['Ораза', 'check'],
-  ].map(([name, type], i) => ({ id: 'i' + i, name, type, min: 0 })),
+  ].map(([name, type], i) => ({ id: 'i' + i, name, type, min: 0, presets: name === 'Коран' ? [10] : [] })),
   days: {}, // { '2026-12-13': { itemId: number } }, a checkmark is 1
 });
 
@@ -38,6 +38,9 @@ const value = (day, id) => Number(data.days[day]?.[id]) || 0;
 const sum = (dates, id) => dates.reduce((s, d) => s + value(key(d), id), 0);
 const fmt = (d, opts) => d.toLocaleDateString('ru-RU', opts);
 const unit = item => item.type === 'pages' ? 'стр.' : 'дн.';
+// Ready-made page numbers of an item. Older saves and backups have none.
+const presetsOf = item => Array.isArray(item.presets) ? item.presets.filter(n => Number.isInteger(n) && n > 0) : [];
+const parsePresets = text => [...new Set(text.split(/\D+/).map(Number).filter(n => n > 0 && n <= 9999))].slice(0, 6);
 
 let selected = addDays(new Date(), 0);
 
@@ -75,7 +78,7 @@ function render() {
   const met = withMin.filter(i => sum(week, i.id) >= i.min).length;
   $('weekTotal').textContent = withMin.length
     ? `Выполнено ${met} из ${withMin.length}`
-    : 'Задай свои минимумы в настройках внизу';
+    : 'Задай свои минимумы на экране «Дела»';
 
   $('dayTitle').textContent = key(selected) === key(today) ? 'Сегодня' : fmt(selected, { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -92,29 +95,36 @@ function render() {
     } else {
       const input = el('input', { type: 'number', inputMode: 'numeric', min: 0, value: v || '', placeholder: '0', onchange: e => setValue(item.id, e.target.value) });
       input.setAttribute('aria-label', item.name + ', страниц');
-      control = el('div', { className: 'stepper' },
-        el('button', { type: 'button', textContent: '−', onclick: () => setValue(item.id, v - 1) }),
-        input,
-        el('button', { type: 'button', textContent: '+', onclick: () => setValue(item.id, v + 1) }));
+      control = el('div', { className: 'pages' }, input, ...presetsOf(item).map(n => {
+        const b = el('button', { type: 'button', className: 'check', textContent: n, onclick: () => setValue(item.id, v === n ? 0 : n) });
+        b.setAttribute('aria-pressed', v === n);
+        return b;
+      }));
     }
 
     const status = item.min > 0
       ? `За неделю: ${total} из ${item.min} ${unit(item)}${done ? ', выполнено' : ''}`
       : `За неделю: ${total} ${unit(item)}`;
+    const head = el('div', {}, el('strong', { textContent: item.name }), el('div', { className: done ? 'muted done' : 'muted', textContent: status }));
+    // A page field and its buttons get their own line; a checkmark fits beside the name.
     const card = el('div', { className: 'card' },
-      el('div', { className: 'row' },
-        el('div', {}, el('strong', { textContent: item.name }), el('div', { className: done ? 'muted done' : 'muted', textContent: status })),
-        control));
+      item.type === 'check' ? el('div', { className: 'row' }, head, control) : el('div', {}, head, control));
     if (item.min > 0) card.append(el('progress', { max: item.min, value: total }));
     return card;
   }));
 
-  // Month totals are counted by calendar date, so weeks that cross months are split correctly.
-  const month = Array.from({ length: new Date(selected.getFullYear(), selected.getMonth() + 1, 0).getDate() },
-    (_, i) => new Date(selected.getFullYear(), selected.getMonth(), i + 1));
-  $('monthTitle').textContent = 'Итого за ' + fmt(selected, { month: 'long' });
+}
+
+// Month totals are counted by calendar date, so weeks that cross months are split correctly.
+let totalsMonth;
+
+function renderMonth() {
+  const year = totalsMonth.getFullYear(), m = totalsMonth.getMonth();
+  const dates = Array.from({ length: new Date(year, m + 1, 0).getDate() }, (_, i) => new Date(year, m, i + 1));
+  $('monthTitle').textContent = fmt(totalsMonth, { month: 'long', year: 'numeric' });
+  $('monthNext').disabled = key(new Date(year, m + 1, 1)) > key(new Date());
   $('month').replaceChildren(...data.items.map(item => el('div', { className: 'row' },
-    el('span', { textContent: item.name }), el('strong', { textContent: `${sum(month, item.id)} ${unit(item)}` }))));
+    el('span', { textContent: item.name }), el('strong', { textContent: `${sum(dates, item.id)} ${unit(item)}` }))));
 }
 
 // Rebuilt only when the list changes, so typing in a minimum field is never interrupted.
@@ -134,9 +144,20 @@ function renderSettings() {
       data.items = data.items.filter(i => i !== item);
       save(); render(); renderSettings();
     };
-    return el('div', { className: 'card' },
+    const card = el('div', { className: 'card' },
       el('div', { className: 'row' }, el('strong', { textContent: item.name }), remove),
       el('label', { className: 'muted' }, item.type === 'check' ? 'Минимум дней в неделю' : 'Минимум страниц в неделю', min));
+    if (item.type === 'pages') {
+      const presets = el('input', { inputMode: 'decimal', value: presetsOf(item).join(', '), placeholder: 'нет' });
+      presets.onchange = () => {
+        item.presets = parsePresets(presets.value);
+        presets.value = item.presets.join(', ');
+        save();
+        render();
+      };
+      card.append(el('label', { className: 'muted' }, 'Готовые числа (через запятую, можно пусто)', presets));
+    }
+    return card;
   }));
 }
 
@@ -150,12 +171,87 @@ $('next').onclick = () => {
 
 $('add').onsubmit = e => {
   e.preventDefault();
-  const { name, type } = e.target.elements;
+  const { name, type, presets } = e.target.elements;
   if (!name.value.trim()) return;
-  data.items.push({ id: 'i' + Date.now(), name: name.value.trim(), type: type.value, min: 0 });
+  data.items.push({ id: 'i' + Date.now(), name: name.value.trim(), type: type.value, min: 0, presets: type.value === 'pages' ? parsePresets(presets.value) : [] });
   e.target.reset();
+  type.onchange();
   save(); render(); renderSettings();
 };
+
+const addType = $('add').elements.type;
+addType.onchange = () => { $('presetsRow').hidden = addType.value !== 'pages'; };
+addType.onchange();
+
+// Calendar screen: shows what was done on any day.
+let shownMonth, shownDay;
+
+function renderCalendar() {
+  const todayKey = key(new Date());
+  const year = shownMonth.getFullYear(), m = shownMonth.getMonth();
+  const dates = Array.from({ length: new Date(year, m + 1, 0).getDate() }, (_, i) => new Date(year, m, i + 1));
+  const doneOn = d => data.items.filter(i => value(key(d), i.id) > 0);
+
+  $('calTitle').textContent = fmt(shownMonth, { month: 'long', year: 'numeric' });
+  $('calNext').disabled = key(new Date(year, m + 1, 1)) > todayKey;
+  $('calGrid').replaceChildren(
+    ...['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(w => el('span', { className: 'muted', textContent: w })),
+    ...Array.from({ length: (dates[0].getDay() + 6) % 7 }, () => el('span')),
+    ...dates.map(d => {
+      const b = el('button', { type: 'button', disabled: key(d) > todayKey, onclick: () => { shownDay = d; renderCalendar(); } },
+        el('div', { textContent: d.getDate() }), el('div', { className: 'done', textContent: doneOn(d).length ? '●' : '\u00a0' }));
+      b.setAttribute('aria-pressed', key(d) === key(shownDay));
+      return b;
+    }));
+
+  $('calDayTitle').textContent = fmt(shownDay, { weekday: 'long', day: 'numeric', month: 'long' });
+  const done = doneOn(shownDay);
+  $('calDay').replaceChildren(...(done.length
+    ? done.map(item => el('div', { className: 'row' },
+        el('span', { textContent: item.name }),
+        el('strong', { textContent: item.type === 'check' ? '✓' : `${value(key(shownDay), item.id)} стр.` })))
+    : [el('div', { className: 'muted', textContent: 'В этот день отметок нет' })]));
+}
+
+const screens = {
+  home: render,
+  history: () => {
+    shownDay = selected;
+    shownMonth = new Date(selected.getFullYear(), selected.getMonth(), 1);
+    renderCalendar();
+  },
+  totals: () => {
+    totalsMonth = new Date(selected.getFullYear(), selected.getMonth(), 1);
+    renderMonth();
+  },
+  manage: renderSettings,
+};
+
+function showScreen(name) {
+  for (const id in screens) $(id).hidden = id !== name;
+  for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.screen === name ? 'page' : 'false');
+  screens[name]();
+  window.scrollTo(0, 0);
+}
+for (const b of $('tabs').children) b.onclick = () => showScreen(b.dataset.screen);
+
+const moveMonth = step => {
+  totalsMonth = new Date(totalsMonth.getFullYear(), totalsMonth.getMonth() + step, 1);
+  renderMonth();
+};
+$('monthPrev').onclick = () => moveMonth(-1);
+$('monthNext').onclick = () => moveMonth(1);
+
+const openMonth = step => {
+  shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + step, 1);
+  const last = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 0);
+  const today = addDays(new Date(), 0);
+  shownDay = step < 0 || last < today ? last : today;
+  renderCalendar();
+};
+$('calPrev').onclick = () => openMonth(-1);
+$('calNext').onclick = () => openMonth(1);
+$('editDay').onclick = () => { selected = shownDay; showScreen('home'); };
 
 $('export').onclick = async () => {
   const file = new File([JSON.stringify(data)], `tracker-${key(new Date())}.json`, { type: 'application/json' });
@@ -191,5 +287,4 @@ document.addEventListener('visibilitychange', () => {
 
 navigator.storage?.persist?.();
 navigator.serviceWorker?.register('sw.js');
-render();
-renderSettings();
+showScreen('home');

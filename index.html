@@ -12,7 +12,10 @@
   :root { color-scheme: light dark; --bg: #f4f4f1; --card: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #e2e2dd; --green: #1f7a4d; --on-green: #fff; --red: #b3261e; }
   @media (prefers-color-scheme: dark) { :root { --bg: #121211; --card: #1d1d1b; --text: #ededea; --muted: #9c9c96; --line: #33332f; --green: #5cc48e; --on-green: #0c2418; --red: #f2908a; } }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, sans-serif; padding: env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom)); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, sans-serif; padding: env(safe-area-inset-top) 16px calc(92px + env(safe-area-inset-bottom)); }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  nav button { min-width: 0; font-size: 14px; }
+  nav button[aria-current="page"] { background: var(--green); border-color: var(--green); color: var(--on-green); }
   main { max-width: 480px; margin: 0 auto; }
   button, input, select { font: inherit; color: inherit; }
   button { min-height: 44px; min-width: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; }
@@ -25,10 +28,13 @@
   .done { color: var(--green); }
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
   .days button { min-width: 0; padding: 4px 0; font-size: 13px; }
+  .days span { text-align: center; }
   .days button[aria-pressed="true"] { border: 2px solid var(--green); font-weight: 600; }
   .check[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--on-green); }
-  .stepper { display: flex; gap: 6px; }
-  .stepper input { width: 64px; text-align: center; }
+  .pages { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pages input { flex: 1; width: 80px; text-align: center; }
+  .wide { width: 100%; margin-top: 12px; }
+  [hidden] { display: none !important; }
   progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--green); }
   .link { border: 0; background: none; color: var(--muted); text-decoration: underline; }
   .danger { color: var(--red); }
@@ -37,6 +43,7 @@
 <body>
 <main>
   <h1 lang="ar" dir="rtl" style="text-align:center;font-size:24px;margin:8px 0 0">مُحَاسَبَةٌ</h1>
+  <div id="home">
   <div class="row" style="margin-top:12px">
     <button id="prev" aria-label="Прошлая неделя">‹</button>
     <strong id="weekTitle"></strong>
@@ -52,11 +59,19 @@
   <h2 id="dayTitle"></h2>
   <div id="items"></div>
 
-  <h2 id="monthTitle"></h2>
-  <div class="card" id="month"></div>
+  </div>
 
-  <details id="settings">
-    <summary style="padding:16px 0;cursor:pointer">Настроить дела и минимумы</summary>
+  <div id="totals" hidden>
+    <div class="row" style="margin-top:12px">
+      <button type="button" id="monthPrev" aria-label="Прошлый месяц">‹</button>
+      <strong id="monthTitle"></strong>
+      <button type="button" id="monthNext" aria-label="Следующий месяц">›</button>
+    </div>
+    <div class="card" id="month"></div>
+  </div>
+
+  <div id="manage" hidden>
+    <h2>Дела и минимумы</h2>
     <div id="edit"></div>
     <form class="card" id="add">
       <strong>Новое дело</strong>
@@ -65,6 +80,7 @@
         <option value="check">Галочка (сделано или нет)</option>
         <option value="pages">Страницы</option>
       </select></p>
+      <p id="presetsRow"><input name="presets" inputmode="decimal" placeholder="Готовые числа, например 10 (необязательно)"></p>
       <button>Добавить</button>
     </form>
     <div class="card">
@@ -73,8 +89,26 @@
       <button id="export">Сохранить копию</button>
       <p><label class="muted">Восстановить из копии<input type="file" id="import" accept=".json,application/json"></label></p>
     </div>
-  </details>
+  </div>
+
+  <div id="history" hidden>
+    <div class="row" style="margin-top:12px">
+      <button type="button" id="calPrev" aria-label="Прошлый месяц">‹</button>
+      <strong id="calTitle"></strong>
+      <button type="button" id="calNext" aria-label="Следующий месяц">›</button>
+    </div>
+    <div class="days" id="calGrid"></div>
+    <h2 id="calDayTitle"></h2>
+    <div class="card" id="calDay"></div>
+    <button type="button" class="wide" id="editDay">Изменить этот день</button>
+  </div>
 </main>
+<nav id="tabs">
+  <button type="button" data-screen="home">Сегодня</button>
+  <button type="button" data-screen="history">Календарь</button>
+  <button type="button" data-screen="totals">Месяц</button>
+  <button type="button" data-screen="manage">Дела</button>
+</nav>
 <script src="app.js"></script>
 </body>
 </html>
