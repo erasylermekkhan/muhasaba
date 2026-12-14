@@ -8,107 +8,111 @@
 <title>Muhasaba</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
-<style>
-  :root { color-scheme: light dark; --bg: #f4f4f1; --card: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #e2e2dd; --green: #1f7a4d; --on-green: #fff; --red: #b3261e; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #121211; --card: #1d1d1b; --text: #ededea; --muted: #9c9c96; --line: #33332f; --green: #5cc48e; --on-green: #0c2418; --red: #f2908a; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, sans-serif; padding: env(safe-area-inset-top) 16px calc(92px + env(safe-area-inset-bottom)); }
-  nav { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-  nav button { min-width: 0; font-size: 14px; }
-  nav button[aria-current="page"] { background: var(--green); border-color: var(--green); color: var(--on-green); }
-  main { max-width: 480px; margin: 0 auto; }
-  button, input, select { font: inherit; color: inherit; }
-  button { min-height: 44px; min-width: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; }
-  button:disabled { opacity: .35; }
-  input, select { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 0 10px; width: 100%; }
-  h2 { font-size: 17px; margin: 24px 0 8px; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 8px; }
-  .muted { color: var(--muted); font-size: 14px; }
-  .done { color: var(--green); }
-  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
-  .days button { min-width: 0; padding: 4px 0; font-size: 13px; }
-  .days span { text-align: center; }
-  .days button[aria-pressed="true"] { border: 2px solid var(--green); font-weight: 600; }
-  .check[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--on-green); }
-  .pages { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .pages input { flex: 1; width: 80px; text-align: center; }
-  .wide { width: 100%; margin-top: 12px; }
-  [hidden] { display: none !important; }
-  progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--green); }
-  .link { border: 0; background: none; color: var(--muted); text-decoration: underline; }
-  .danger { color: var(--red); }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <h1 lang="ar" dir="rtl" style="text-align:center;font-size:24px;margin:8px 0 0">مُحَاسَبَةٌ</h1>
-  <div id="home">
-  <div class="row" style="margin-top:12px">
-    <button id="prev" aria-label="Прошлая неделя">‹</button>
-    <strong id="weekTitle"></strong>
-    <button id="next" aria-label="Следующая неделя">›</button>
-  </div>
-  <div class="days" id="days"></div>
+  <h1 lang="ar" dir="rtl">مُحَاسَبَةٌ</h1>
 
-  <div class="card">
-    <div class="muted">Минимум недели</div>
-    <strong id="weekTotal"></strong>
-  </div>
-
-  <h2 id="dayTitle"></h2>
-  <div id="items"></div>
-
-  </div>
-
-  <div id="totals" hidden>
-    <div class="row" style="margin-top:12px">
-      <button type="button" id="monthPrev" aria-label="Прошлый месяц">‹</button>
-      <strong id="monthTitle"></strong>
-      <button type="button" id="monthNext" aria-label="Следующий месяц">›</button>
+  <section id="home">
+    <div class="row">
+      <h2 id="dayTitle"></h2>
+      <div class="flame" id="flame"></div>
     </div>
-    <div class="card" id="month"></div>
-  </div>
+    <button type="button" class="wide solid" id="toToday" hidden>Это прошлый день. Вернуться к сегодня</button>
+    <p class="muted" id="hint" hidden>Задай, сколько дней в неделю делать каждое дело, и загорится огонёк: «Настройки» → «Мои дела».</p>
+    <div class="tiles" id="items"></div>
+    <button type="button" class="wide" id="skip">Пропуск по причине</button>
+    <button type="button" class="fab solid" id="addItem" aria-label="Новое дело"></button>
+  </section>
 
-  <div id="manage" hidden>
-    <h2>Дела и минимумы</h2>
-    <div id="edit"></div>
-    <form class="card" id="add">
-      <strong>Новое дело</strong>
-      <p><input name="name" placeholder="Название" required maxlength="40"></p>
-      <p><select name="type">
-        <option value="check">Галочка (сделано или нет)</option>
-        <option value="pages">Страницы</option>
-      </select></p>
-      <p id="presetsRow"><input name="presets" inputmode="decimal" placeholder="Готовые числа, например 10 (необязательно)"></p>
-      <button>Добавить</button>
-    </form>
-    <div class="card">
-      <strong>Резервная копия</strong>
-      <p class="muted">Отметки хранятся только на этом устройстве. Изредка сохраняй копию в «Файлы».</p>
-      <button id="export">Сохранить копию</button>
-      <p><label class="muted">Восстановить из копии<input type="file" id="import" accept=".json,application/json"></label></p>
-    </div>
-  </div>
-
-  <div id="history" hidden>
-    <div class="row" style="margin-top:12px">
-      <button type="button" id="calPrev" aria-label="Прошлый месяц">‹</button>
+  <section id="history" hidden>
+    <div class="row">
+      <button type="button" id="calPrev" aria-label="Прошлый месяц"></button>
       <strong id="calTitle"></strong>
-      <button type="button" id="calNext" aria-label="Следующий месяц">›</button>
+      <button type="button" id="calNext" aria-label="Следующий месяц"></button>
     </div>
-    <div class="days" id="calGrid"></div>
-    <h2 id="calDayTitle"></h2>
-    <div class="card" id="calDay"></div>
-    <button type="button" class="wide" id="editDay">Изменить этот день</button>
-  </div>
+    <div class="calendar" id="calGrid"></div>
+    <div class="card">
+      <div class="row"><strong id="calDayTitle"></strong><button type="button" class="plain" id="editDay" aria-label="Изменить этот день"></button></div>
+      <div id="calDay"></div>
+    </div>
+  </section>
+
+  <section id="totals" hidden>
+    <div class="switch" id="period">
+      <button type="button" data-period="week">Неделя</button>
+      <button type="button" data-period="month">Месяц</button>
+    </div>
+    <div class="row">
+      <button type="button" id="monthPrev" aria-label="Прошлый месяц"></button>
+      <strong id="monthTitle"></strong>
+      <button type="button" id="monthNext" aria-label="Следующий месяц"></button>
+    </div>
+    <div class="row" id="weekNav">
+      <button type="button" id="weekPrev" aria-label="Прошлая неделя"></button>
+      <span id="weekTitle"></span>
+      <button type="button" id="weekNext" aria-label="Следующая неделя"></button>
+    </div>
+    <div id="week"></div>
+  </section>
+
+  <section id="settings" hidden>
+    <h2>Настройки</h2>
+    <details class="card" id="myItems">
+      <summary>Мои дела</summary>
+      <div id="list"></div>
+    </details>
+    <label class="card row">Тема
+      <select id="theme">
+        <option value="auto">как в телефоне</option>
+        <option value="light">светлая</option>
+        <option value="dark">тёмная</option>
+      </select>
+    </label>
+    <label class="card row">Прощать 1 неполный день в неделю <input type="checkbox" id="forgive"></label>
+    <div class="card">
+      <button type="button" class="wide" id="export">Сохранить копию</button>
+      <label class="muted">Восстановить из копии<input type="file" id="import" accept=".json,application/json"></label>
+      <p class="muted">Отметки хранятся только на этом устройстве.</p>
+    </div>
+  </section>
 </main>
+
 <nav id="tabs">
-  <button type="button" data-screen="home">Сегодня</button>
-  <button type="button" data-screen="history">Календарь</button>
-  <button type="button" data-screen="totals">Месяц</button>
-  <button type="button" data-screen="manage">Дела</button>
+  <button type="button" data-screen="home" aria-label="Сегодня"></button>
+  <button type="button" data-screen="history" aria-label="Календарь"></button>
+  <button type="button" data-screen="totals" aria-label="Месяц"></button>
+  <button type="button" data-screen="settings" aria-label="Настройки"></button>
 </nav>
+
+<dialog id="dialog">
+  <form id="form">
+    <div class="row"><strong id="formTitle"></strong><button type="button" class="plain" id="close" aria-label="Закрыть"></button></div>
+    <input name="name" placeholder="Название" required maxlength="40" autocomplete="off">
+    <div class="choice icons" id="iconPicker"></div>
+    <p class="muted">Как отмечать</p>
+    <div class="choice">
+      <label><input type="radio" name="type" value="check"><span>Галочка</span></label>
+      <label><input type="radio" name="type" value="count"><span>Количество</span></label>
+    </div>
+    <p class="muted">Сколько дней в неделю</p>
+    <div class="row stepper">
+      <button type="button" id="less" aria-label="Меньше">−</button>
+      <strong id="timesLabel"></strong>
+      <button type="button" id="more" aria-label="Больше">+</button>
+    </div>
+    <p class="muted">В какие дни</p>
+    <div class="choice days" id="dayPicker"></div>
+    <div id="countFields">
+      <label class="muted">Норма за неделю (необязательно)<input name="norm" inputmode="numeric" maxlength="5"></label>
+    </div>
+    <button class="wide solid" id="submit"></button>
+    <button type="button" class="wide danger" id="remove">Удалить дело</button>
+  </form>
+</dialog>
+
+<script src="streak.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
