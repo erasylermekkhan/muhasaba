@@ -52,4 +52,19 @@ assert.deepEqual(migrate(moved), moved, 'migrating twice changes nothing');
 assert.equal(migrate({ items: [{}], days: {} }), null);
 assert.equal(defaults().items.length, 6);
 
+// Every text has all three languages with the same {placeholders}.
+const { TEXT, LANGS } = require('./i18n.js');
+for (const [name, list] of Object.entries(TEXT)) {
+  assert.equal(list.filter(Boolean).length, LANGS.length, name);
+  assert.equal(new Set(list.map(text => (text.match(/\{\w+\}/g) || []).sort().join())).size, 1, name);
+}
+assert.equal(migrate({ items: [], days: {}, lang: 'kk' }).lang, 'kk', 'the chosen language is kept');
+
+const { formatDate, setLang } = require('./i18n.js');
+setLang('kk');
+const monday14 = new Date(2026, 11, 14);
+assert.equal(formatDate(monday14, { day: 'numeric', month: 'long' }), '14 желтоқсан');
+assert.equal(formatDate(monday14, { weekday: 'short' }), 'дс');
+assert.equal(formatDate(monday14, { month: 'long', year: 'numeric' }), 'желтоқсан 2026');
+
 console.log('all tests passed');

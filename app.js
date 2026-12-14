@@ -1,6 +1,6 @@
 const STORE = 'tracker-v1'; // same name as the first version, so its marks are picked up
 const $ = id => document.getElementById(id);
-const WEEKDAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+let WEEKDAYS = [];
 
 // Line icons drawn inside the app, so it works offline and asks no other site for anything.
 const SVG = {
@@ -22,6 +22,7 @@ const SVG = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>',
   circle: '<circle cx="12" cy="12" r="9"/>',
+  backup: '<path d="M12 3v11M7.500 10l4.500 4.500L16.500 10M5 20h14"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   left: '<path d="M15 5l-7 7 7 7"/>',
   right: '<path d="M9 5l7 7-7 7"/>',
@@ -59,14 +60,14 @@ let data = load();
 
 function save() {
   try { localStorage.setItem(STORE, JSON.stringify(data)); }
-  catch { alert('Не получилось сохранить. Проверь, есть ли место и не включён ли частный доступ.'); }
+  catch { alert(t('saveFail')); }
 }
 
 const today = () => addDays(new Date(), 0);
 const value = (day, id) => Number(data.days[day]?.[id]) || 0;
-const fmt = (d, opts) => d.toLocaleDateString('ru-RU', opts);
+const fmt = formatDate;
 const weekDates = d => Array.from({ length: 7 }, (_, i) => addDays(monday(d), i));
-const amount = (item, v) => item.unit ? `${v} ${item.unit}` : `${v}`;
+const amount = (item, v) => item.unit ? `${v} ${t('pages')}` : `${v}`;
 
 let selected = today(), shownMonth, shownDay, shownWeek, screen = 'home';
 
@@ -83,10 +84,10 @@ function setValue(id, v) {
 function weekProgress(item) {
   const values = weekDates(selected).filter((_, i) => item.days.includes(i)).map(d => value(key(d), item.id));
   const sum = values.reduce((a, b) => a + b, 0);
-  if (item.norm) return { text: `за неделю ${sum} из ${amount(item, item.norm)}`, part: sum / item.norm };
+  if (item.norm) return { text: t('weekOfNorm', { a: sum, b: amount(item, item.norm) }), part: sum / item.norm };
   const count = values.filter(v => v > 0).length;
-  if (item.times) return { text: `${count} из ${item.times} дн.`, part: count / item.times };
-  return { text: `за неделю: ${item.type === 'check' ? count + ' дн.' : amount(item, sum)}` };
+  if (item.times) return { text: t('daysOf', { a: count, b: item.times }), part: count / item.times };
+  return { text: t('weekTotal', { a: item.type === 'check' ? t('days', { n: count }) : amount(item, sum) }) };
 }
 
 function tile(item) {
@@ -117,12 +118,12 @@ function renderHome() {
   $('dayTitle').textContent = fmt(selected, { weekday: isToday ? undefined : 'short', day: 'numeric', month: 'long' });
   const { current, best } = streak(data, key(today()));
   $('flame').className = current ? 'flame lit' : 'flame';
-  $('flame').replaceChildren(icon('flame'), `${current}`, el('small', { textContent: ` лучшая ${best}` }));
+  $('flame').replaceChildren(icon('flame'), `${current}`, el('small', { textContent: ' ' + t('best', { n: best }) }));
   $('toToday').hidden = isToday;
   $('hint').hidden = data.items.some(i => i.times > 0);
   $('items').replaceChildren(...data.items.map(tile));
   $('skip').setAttribute('aria-pressed', !!data.excused[day]);
-  $('skip').textContent = data.excused[day] ? 'День пропущен по причине (отменить)' : 'Пропуск по причине';
+  $('skip').textContent = t(data.excused[day] ? 'skipped' : 'skip');
 }
 
 // ---------- Calendar ----------
@@ -151,8 +152,8 @@ function renderCalendar() {
   const rows = doneOn(shownDay).map(item => el('div', { className: 'row' },
     el('span', { className: 'name' }, icon(item.icon), item.name),
     item.type === 'check' ? icon('check') : el('strong', { textContent: amount(item, value(key(shownDay), item.id)) })));
-  if (data.excused[key(shownDay)]) rows.push(el('p', { className: 'muted', textContent: 'Пропуск по причине' }));
-  $('calDay').replaceChildren(...(rows.length ? rows : [el('p', { className: 'muted', textContent: 'В этот день отметок нет' })]));
+  if (data.excused[key(shownDay)]) rows.push(el('p', { className: 'muted', textContent: t('skip') }));
+  $('calDay').replaceChildren(...(rows.length ? rows : [el('p', { className: 'muted', textContent: t('noMarks') })]));
 }
 
 function moveMonth(step) {
@@ -170,7 +171,7 @@ function monthList(year, m) {
   return el('div', { className: 'card' }, ...data.items.map(item => {
     const values = dates.map(d => value(key(d), item.id));
     const total = item.type === 'check'
-      ? `${values.filter(v => v > 0).length} дн.`
+      ? t('days', { n: values.filter(v => v > 0).length })
       : amount(item, values.reduce((a, b) => a + b, 0));
     return el('div', { className: 'row total' }, el('span', { className: 'name' }, icon(item.icon), item.name), el('strong', { textContent: total }));
   }));
@@ -193,7 +194,7 @@ function renderTotals() {
     const values = dates.map(d => value(key(d), item.id));
     const max = Math.max(1, ...values);
     const total = item.type === 'check'
-      ? `${values.filter(v => v > 0).length} дн.`
+      ? t('days', { n: values.filter(v => v > 0).length })
       : amount(item, values.reduce((a, b) => a + b, 0));
     const columns = values.map((v, i) => {
       const bar = el('i', { className: v ? 'full' : '' });
@@ -219,22 +220,62 @@ function moveWeekMonth(step) {
 
 function howOften(item) {
   const parts = [];
-  if (item.times === 7) parts.push('каждый день');
-  else if (item.times) parts.push(`${item.times} дн. в неделю`);
-  if (item.norm) parts.push(`${amount(item, item.norm)} за неделю`);
-  return parts.join(' · ') || 'не задано';
+  if (item.times === 7) parts.push(t('everyDay'));
+  else if (item.times) parts.push(t('perWeek', { n: item.times }));
+  if (item.norm) parts.push(t('normWeek', { a: amount(item, item.norm) }));
+  return parts.join(' · ') || t('notSet');
 }
 
 function renderSettings() {
-  $('theme').value = data.theme;
+  for (const name in PICKERS) {
+    $(name + 'Value').replaceChildren(PICKERS[name].options()[data[name]], icon('right'));
+  }
   $('forgive').checked = data.forgive;
   $('list').replaceChildren(...data.items.map(item => el('button', { type: 'button', onclick: () => openDialog(item) },
     icon(item.icon), el('span', { textContent: item.name }), el('small', { textContent: howOften(item) }))));
 }
 
+// Settings with a few choices drop a small list right under the value.
+const PICKERS = {
+  lang: { options: () => ({ kk: 'Қазақша', ru: 'Русский', en: 'English' }), apply: () => applyLanguage() },
+  theme: { options: () => ({ auto: t('themeAuto'), light: t('themeLight'), dark: t('themeDark') }), apply: () => applyTheme() },
+};
+const closeMenus = except => {
+  for (const menu of document.querySelectorAll('.menu')) if (menu !== except) menu.hidden = true;
+};
+function toggleMenu(menu) {
+  closeMenus(menu);
+  menu.hidden = !menu.hidden;
+}
+
+function openPicker(name) {
+  const { options, apply } = PICKERS[name];
+  // Only what can be switched to: the current value is already shown in the row.
+  const others = Object.entries(options()).filter(([value]) => value !== data[name]);
+  $(name + 'Menu').replaceChildren(...others.map(([value, label]) => el('button', { type: 'button', textContent: label, onclick: () => {
+    data[name] = value;
+    save();
+    apply();
+    closeMenus();
+    render();
+  } })));
+  toggleMenu($(name + 'Menu'));
+}
+
 function applyTheme() {
   if (data.theme === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = data.theme;
+}
+
+// Texts written in index.html carry data-t (content), data-aria (label for screen readers) or data-ph (placeholder).
+function applyLanguage() {
+  lang = data.lang;
+  document.documentElement.lang = lang;
+  for (const n of document.querySelectorAll('[data-t]')) n.textContent = t(n.dataset.t);
+  for (const n of document.querySelectorAll('[data-aria]')) n.setAttribute('aria-label', t(n.dataset.aria));
+  for (const n of document.querySelectorAll('[data-ph]')) n.placeholder = t(n.dataset.ph);
+  WEEKDAYS = weekDates(today()).map(d => fmt(d, { weekday: 'short' }).toLowerCase());
+  $('dayPicker').replaceChildren(...WEEKDAYS.map((d, i) => choice('checkbox', 'day', i, d, d)));
 }
 
 // ---------- New / edit item window ----------
@@ -248,20 +289,19 @@ function choice(type, name, val, content, label) {
   return el('label', {}, input, el('span', {}, content));
 }
 $('iconPicker').append(...ICONS.map(n => choice('radio', 'icon', n, icon(n), n)));
-$('dayPicker').append(...WEEKDAYS.map((d, i) => choice('checkbox', 'day', i, d, d)));
 const dayBoxes = () => [...form.querySelectorAll('[name="day"]')];
 
 function updateForm() {
   times = Math.min(times, dayBoxes().filter(b => b.checked).length);
-  $('timesLabel').textContent = times === 7 ? 'каждый день (7)' : times ? `${times} дн.` : 'не задано';
+  $('timesLabel').textContent = times === 7 ? `${t('everyDay')} (7)` : times ? t('days', { n: times }) : t('notSet');
   $('countFields').hidden = fields.type.value !== 'count';
 }
 
 function openDialog(item) {
   editing = item;
   form.reset();
-  $('formTitle').textContent = item ? 'Изменить дело' : 'Новое дело';
-  $('submit').textContent = item ? 'Сохранить' : 'Добавить';
+  $('formTitle').textContent = t(item ? 'editItem' : 'newItem');
+  $('submit').textContent = t(item ? 'save' : 'add');
   $('remove').hidden = !item;
   fields.name.value = item?.name ?? '';
   fields.icon.value = item?.icon ?? 'star';
@@ -292,8 +332,8 @@ form.onsubmit = e => {
   e.preventDefault();
   const name = fields.name.value.trim();
   const days = dayBoxes().filter(b => b.checked).map(b => +b.value);
-  if (!name) return alert('Напиши название.');
-  if (!days.length) return alert('Отметь хотя бы один день недели.');
+  if (!name) return alert(t('needName'));
+  if (!days.length) return alert(t('needDay'));
   const type = fields.type.value;
   const changes = {
     name, type, days, times, icon: fields.icon.value,
@@ -307,7 +347,7 @@ form.onsubmit = e => {
 };
 
 $('remove').onclick = () => {
-  if (!confirm(`Удалить «${editing.name}» из списка?`)) return;
+  if (!confirm(t('confirmRemove', { a: editing.name }))) return;
   data.items = data.items.filter(i => i !== editing);
   save();
   $('dialog').close();
@@ -339,7 +379,7 @@ for (const b of $('tabs').children) {
     showScreen(b.dataset.screen);
   };
 }
-for (const [id, name] of [['addItem', 'plus'], ['close', 'close'], ['editDay', 'pencil'], ['calPrev', 'left'], ['calNext', 'right'],
+for (const [id, name] of [['addItem', 'plus'], ['backupButton', 'backup'], ['close', 'close'], ['editDay', 'pencil'], ['calPrev', 'left'], ['calNext', 'right'],
   ['monthPrev', 'left'], ['monthNext', 'right'], ['weekPrev', 'left'], ['weekNext', 'right']]) $(id).append(icon(name));
 
 for (const b of $('period').children) b.onclick = () => { period = b.dataset.period; renderTotals(); };
@@ -359,10 +399,16 @@ $('weekPrev').onclick = () => { shownWeek = addDays(shownWeek, -7); renderTotals
 $('weekNext').onclick = () => { shownWeek = addDays(shownWeek, 7); renderTotals(); };
 $('monthPrev').onclick = () => moveWeekMonth(-1);
 $('monthNext').onclick = () => moveWeekMonth(1);
-$('theme').onchange = () => { data.theme = $('theme').value; save(); applyTheme(); };
+$('pickLang').onclick = () => openPicker('lang');
+$('pickTheme').onclick = () => openPicker('theme');
+$('backupButton').onclick = () => toggleMenu($('backupMenu'));
+$('importButton').onclick = () => { closeMenus(); $('import').click(); };
+// A tap anywhere else closes an open list.
+document.addEventListener('click', e => { if (!e.target.closest('.dropdown')) closeMenus(); });
 $('forgive').onchange = () => { data.forgive = $('forgive').checked; save(); };
 
 $('export').onclick = async () => {
+  closeMenus();
   const file = new File([JSON.stringify(data)], `tracker-${key(new Date())}.json`, { type: 'application/json' });
   // iPhone home-screen apps handle the share sheet better than a download link.
   if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
@@ -375,13 +421,14 @@ $('import').onchange = async e => {
   try {
     const next = migrate(JSON.parse(await e.target.files[0].text()));
     if (!next) throw new Error('bad file');
-    if (!confirm('Заменить все текущие отметки данными из копии?')) return;
+    if (!confirm(t('confirmImport'))) return;
     data = next;
     save();
     applyTheme();
+    applyLanguage();
     render();
   } catch {
-    alert('Это не похоже на копию трекера.');
+    alert(t('badFile'));
   } finally {
     e.target.value = '';
   }
@@ -399,4 +446,5 @@ document.addEventListener('visibilitychange', () => {
 navigator.storage?.persist?.();
 navigator.serviceWorker?.register('sw.js');
 applyTheme();
+applyLanguage();
 showScreen('home');

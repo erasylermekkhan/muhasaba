@@ -19,99 +19,107 @@
       <h2 id="dayTitle"></h2>
       <div class="flame" id="flame"></div>
     </div>
-    <button type="button" class="wide solid" id="toToday" hidden>Это прошлый день. Вернуться к сегодня</button>
-    <p class="muted" id="hint" hidden>Задай, сколько дней в неделю делать каждое дело, и загорится огонёк: «Настройки» → «Мои дела».</p>
+    <button type="button" class="wide solid" id="toToday" hidden data-t="toToday">Это прошлый день. Вернуться к сегодня</button>
+    <p class="muted" id="hint" hidden data-t="hint">Задай, сколько дней в неделю делать каждое дело, и загорится огонёк: «Настройки» → «Мои дела».</p>
     <div class="tiles" id="items"></div>
     <button type="button" class="wide" id="skip">Пропуск по причине</button>
-    <button type="button" class="fab solid" id="addItem" aria-label="Новое дело"></button>
+    <button type="button" class="fab solid" id="addItem" data-aria="newItem" aria-label="Новое дело"></button>
   </section>
 
   <section id="history" hidden>
     <div class="row">
-      <button type="button" id="calPrev" aria-label="Прошлый месяц"></button>
+      <button type="button" id="calPrev" data-aria="prevMonth" aria-label="Прошлый месяц"></button>
       <strong id="calTitle"></strong>
-      <button type="button" id="calNext" aria-label="Следующий месяц"></button>
+      <button type="button" id="calNext" data-aria="nextMonth" aria-label="Следующий месяц"></button>
     </div>
     <div class="calendar" id="calGrid"></div>
     <div class="card">
-      <div class="row"><strong id="calDayTitle"></strong><button type="button" class="plain" id="editDay" aria-label="Изменить этот день"></button></div>
+      <div class="row"><strong id="calDayTitle"></strong><button type="button" class="plain" id="editDay" data-aria="editDay" aria-label="Изменить этот день"></button></div>
       <div id="calDay"></div>
     </div>
   </section>
 
   <section id="totals" hidden>
     <div class="switch" id="period">
-      <button type="button" data-period="week">Неделя</button>
-      <button type="button" data-period="month">Месяц</button>
+      <button type="button" data-period="week" data-t="week">Неделя</button>
+      <button type="button" data-period="month" data-t="month">Месяц</button>
     </div>
     <div class="row">
-      <button type="button" id="monthPrev" aria-label="Прошлый месяц"></button>
+      <button type="button" id="monthPrev" data-aria="prevMonth" aria-label="Прошлый месяц"></button>
       <strong id="monthTitle"></strong>
-      <button type="button" id="monthNext" aria-label="Следующий месяц"></button>
+      <button type="button" id="monthNext" data-aria="nextMonth" aria-label="Следующий месяц"></button>
     </div>
     <div class="row" id="weekNav">
-      <button type="button" id="weekPrev" aria-label="Прошлая неделя"></button>
+      <button type="button" id="weekPrev" data-aria="prevWeek" aria-label="Прошлая неделя"></button>
       <span id="weekTitle"></span>
-      <button type="button" id="weekNext" aria-label="Следующая неделя"></button>
+      <button type="button" id="weekNext" data-aria="nextWeek" aria-label="Следующая неделя"></button>
     </div>
     <div id="week"></div>
   </section>
 
   <section id="settings" hidden>
-    <h2>Настройки</h2>
+    <div class="row">
+      <h2 data-t="settings">Настройки</h2>
+      <div class="dropdown">
+        <button type="button" class="plain" id="backupButton" data-aria="backup" aria-label="Резервная копия"></button>
+        <div class="menu" id="backupMenu" hidden>
+          <button type="button" id="export" data-t="export">Сохранить копию</button>
+          <button type="button" id="importButton" data-t="import">Восстановить из копии</button>
+          <p class="muted" data-t="onDevice">Отметки хранятся только на этом устройстве.</p>
+        </div>
+      </div>
+      <input type="file" id="import" accept=".json,application/json" hidden>
+    </div>
     <details class="card" id="myItems">
-      <summary>Мои дела</summary>
+      <summary data-t="myItems">Мои дела</summary>
       <div id="list"></div>
     </details>
-    <label class="card row">Тема
-      <select id="theme">
-        <option value="auto">как в телефоне</option>
-        <option value="light">светлая</option>
-        <option value="dark">тёмная</option>
-      </select>
-    </label>
-    <label class="card row">Прощать 1 неполный день в неделю <input type="checkbox" id="forgive"></label>
-    <div class="card">
-      <button type="button" class="wide" id="export">Сохранить копию</button>
-      <label class="muted">Восстановить из копии<input type="file" id="import" accept=".json,application/json"></label>
-      <p class="muted">Отметки хранятся только на этом устройстве.</p>
+    <div class="dropdown">
+      <button type="button" class="card row pick" id="pickLang"><span>Тіл / Язык / Language</span><span class="current" id="langValue"></span></button>
+      <div class="menu" id="langMenu" hidden></div>
     </div>
+    <div class="dropdown">
+      <button type="button" class="card row pick" id="pickTheme"><span data-t="theme">Тема</span><span class="current" id="themeValue"></span></button>
+      <div class="menu" id="themeMenu" hidden></div>
+    </div>
+    <label class="card row"><span data-t="forgive">Прощать 1 неполный день в неделю</span> <input type="checkbox" id="forgive" class="switcher" role="switch"></label>
   </section>
 </main>
 
 <nav id="tabs">
-  <button type="button" data-screen="home" aria-label="Сегодня"></button>
-  <button type="button" data-screen="history" aria-label="Календарь"></button>
-  <button type="button" data-screen="totals" aria-label="Месяц"></button>
-  <button type="button" data-screen="settings" aria-label="Настройки"></button>
+  <button type="button" data-screen="home" data-aria="today" aria-label="Сегодня"></button>
+  <button type="button" data-screen="history" data-aria="calendar" aria-label="Календарь"></button>
+  <button type="button" data-screen="totals" data-aria="month" aria-label="Месяц"></button>
+  <button type="button" data-screen="settings" data-aria="settings" aria-label="Настройки"></button>
 </nav>
 
 <dialog id="dialog">
   <form id="form">
-    <div class="row"><strong id="formTitle"></strong><button type="button" class="plain" id="close" aria-label="Закрыть"></button></div>
-    <input name="name" placeholder="Название" required maxlength="40" autocomplete="off">
+    <div class="row"><strong id="formTitle"></strong><button type="button" class="plain" id="close" data-aria="close" aria-label="Закрыть"></button></div>
+    <input name="name" data-ph="name" required maxlength="40" autocomplete="off">
     <div class="choice icons" id="iconPicker"></div>
-    <p class="muted">Как отмечать</p>
+    <p class="muted" data-t="how">Как отмечать</p>
     <div class="choice">
-      <label><input type="radio" name="type" value="check"><span>Галочка</span></label>
-      <label><input type="radio" name="type" value="count"><span>Количество</span></label>
+      <label><input type="radio" name="type" value="check"><span data-t="checkType">Галочка</span></label>
+      <label><input type="radio" name="type" value="count"><span data-t="countType">Количество</span></label>
     </div>
-    <p class="muted">Сколько дней в неделю</p>
+    <p class="muted" data-t="timesQ">Сколько дней в неделю</p>
     <div class="row stepper">
-      <button type="button" id="less" aria-label="Меньше">−</button>
+      <button type="button" id="less" data-aria="less" aria-label="Меньше">−</button>
       <strong id="timesLabel"></strong>
-      <button type="button" id="more" aria-label="Больше">+</button>
+      <button type="button" id="more" data-aria="more" aria-label="Больше">+</button>
     </div>
-    <p class="muted">В какие дни</p>
+    <p class="muted" data-t="whichDays">В какие дни</p>
     <div class="choice days" id="dayPicker"></div>
     <div id="countFields">
-      <label class="muted">Норма за неделю (необязательно)<input name="norm" inputmode="numeric" maxlength="5"></label>
+      <label class="muted"><span data-t="norm">Норма за неделю (необязательно)</span><input name="norm" inputmode="numeric" maxlength="5"></label>
     </div>
     <button class="wide solid" id="submit"></button>
-    <button type="button" class="wide danger" id="remove">Удалить дело</button>
+    <button type="button" class="wide danger" id="remove" data-t="remove">Удалить дело</button>
   </form>
 </dialog>
 
+<script src="i18n.js"></script>
 <script src="streak.js"></script>
 <script src="app.js"></script>
 </body>

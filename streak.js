@@ -91,6 +91,7 @@ function migrate(raw) {
     excused: raw.excused && typeof raw.excused === 'object' ? raw.excused : {},
     forgive: raw.forgive !== false,
     theme: ['light', 'dark'].includes(raw.theme) ? raw.theme : 'auto',
+    lang: ['kk', 'en'].includes(raw.lang) ? raw.lang : 'ru',
   };
 }
 
