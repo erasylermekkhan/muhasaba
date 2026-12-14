@@ -95,11 +95,7 @@ function migrate(raw) {
   };
 }
 
-function defaults() {
-  const items = [['Коран', 'count', 7, 'стр.'], ['Книги', 'count', 0, 'стр.'], ['Утренние азкары', 'check', 7],
-    ['Вечерние азкары', 'check', 7], ['Тахаджуд', 'check', 2], ['Ораза', 'check', 2]]
-    .map(([name, type, times, unit], n) => ({ id: 'i' + n, name, type, times, unit }));
-  return migrate({ items, days: {} });
-}
+// A new user starts with an empty list and adds their own tasks with "+".
+const defaults = () => migrate({ items: [], days: {} });
 
 if (typeof module !== 'undefined') module.exports = { streak, migrate, defaults, key, addDays };

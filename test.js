@@ -50,7 +50,7 @@ assert.deepEqual(moved.items.map(i => [i.type, i.times, i.norm, i.icon]),
 assert.equal(moved.items[0].presets, undefined, 'ready-made numbers were removed');
 assert.deepEqual(migrate(moved), moved, 'migrating twice changes nothing');
 assert.equal(migrate({ items: [{}], days: {} }), null);
-assert.equal(defaults().items.length, 6);
+assert.equal(defaults().items.length, 0, 'a new user starts empty');
 
 // Every text has all three languages with the same {placeholders}.
 const { TEXT, LANGS } = require('./i18n.js');
