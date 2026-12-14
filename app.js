@@ -121,8 +121,8 @@ function renderHome() {
   $('flame').replaceChildren(icon('flame'), `${current}`, el('small', { textContent: ' ' + t('best', { n: best }) }));
   $('toToday').hidden = isToday;
   const empty = !data.items.length;
-  $('hint').textContent = t(empty ? 'empty' : 'hint');
-  $('hint').hidden = !empty && data.items.some(i => i.times > 0);
+  $('hint').textContent = t('hint');
+  $('hint').hidden = empty || data.items.some(i => i.times > 0);
   $('skip').hidden = empty;
   $('items').replaceChildren(...data.items.map(tile));
   $('skip').setAttribute('aria-pressed', !!data.excused[day]);

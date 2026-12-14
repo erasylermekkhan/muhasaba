@@ -4,7 +4,8 @@
 }
 :root[data-theme="dark"] { color-scheme: dark; --bg: #0e1613; --card: #1a2622; --text: #eef4f1; --muted: #8ba097; --line: #2a3a34; --accent: #5cc4a0; --flame: #f09a42; --red: #f2908a; }
 
-* { box-sizing: border-box; }
+/* manipulation: two quick taps press a button twice instead of zooming the page; pinch zoom still works. */
+* { box-sizing: border-box; touch-action: manipulation; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, sans-serif; padding: env(safe-area-inset-top) 14px calc(90px + env(safe-area-inset-bottom)); }
 main { max-width: 480px; margin: 0 auto; }
