@@ -124,10 +124,90 @@ function renderHome() {
   $('hint').textContent = t('hint');
   $('hint').hidden = empty || data.items.some(i => i.times > 0);
   $('skip').hidden = empty;
-  $('items').replaceChildren(...data.items.map(tile));
+  $('items').replaceChildren(...data.items.map(item => {
+    const node = tile(item);
+    node.dataset.id = item.id;
+    return node;
+  }));
   $('skip').setAttribute('aria-pressed', !!data.excused[day]);
   $('skip').textContent = t(data.excused[day] ? 'skipped' : 'skip');
 }
+
+// Press and hold a tile for half a second, then drag it to a new place. A short tap still marks the task.
+const HOLD_MS = 500, MOVE_LIMIT = 10;
+let dragging = null, justDragged = false;
+
+function dragTiles(down) {
+  const tile = down.target.closest('.tile');
+  if (!tile || down.target.closest('input') || (down.pointerType === 'mouse' && down.button !== 0)) return;
+  const first = tile.getBoundingClientRect();
+  const grab = { x: down.clientX - first.left, y: down.clientY - first.top };
+  let x = down.clientX, y = down.clientY, scroller = 0;
+
+  const follow = () => {
+    tile.style.transform = 'none'; // measure where the tile sits without the drag offset
+    const at = tile.getBoundingClientRect();
+    tile.style.transform = `translate(${x - grab.x - at.left}px, ${y - grab.y - at.top}px)`;
+  };
+  const autoScroll = () => {
+    const speed = y < 90 ? -8 : y > innerHeight - 140 ? 8 : 0;
+    if (speed) { scrollBy(0, speed); follow(); }
+    scroller = requestAnimationFrame(autoScroll);
+  };
+  const stop = () => {
+    clearTimeout(timer);
+    cancelAnimationFrame(scroller);
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', up);
+    removeEventListener('pointercancel', up);
+  };
+  const timer = setTimeout(() => {
+    dragging = tile;
+    tile.classList.add('lifted');
+    navigator.vibrate?.(15);
+    follow();
+    autoScroll();
+  }, HOLD_MS);
+
+  function move(e) {
+    x = e.clientX; y = e.clientY;
+    if (!dragging) {
+      // Moving before the hold is over means scrolling, not dragging.
+      if (Math.hypot(x - down.clientX, y - down.clientY) > MOVE_LIMIT) stop();
+      return;
+    }
+    const over = [...$('items').children].find(t => {
+      const r = t.getBoundingClientRect();
+      return t !== tile && x > r.left && x < r.right && y > r.top && y < r.bottom;
+    });
+    if (over) {
+      const after = [...$('items').children].indexOf(over) > [...$('items').children].indexOf(tile);
+      $('items').insertBefore(tile, after ? over.nextSibling : over);
+    }
+    follow();
+  }
+  function up() {
+    stop();
+    if (!dragging) return;
+    dragging = null;
+    tile.classList.remove('lifted');
+    tile.style.transform = '';
+    justDragged = true; // the release must not count as a tap
+    setTimeout(() => { justDragged = false; }, 300);
+    const order = [...$('items').children].map(t => t.dataset.id);
+    data.items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    save();
+    render();
+  }
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
+}
+$('items').addEventListener('pointerdown', dragTiles);
+$('items').addEventListener('click', e => { if (justDragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+$('items').addEventListener('contextmenu', e => e.preventDefault());
+// While a tile is held, the page must not scroll with the finger.
+addEventListener('touchmove', e => { if (dragging) e.preventDefault(); }, { passive: false });
 
 // ---------- Calendar ----------
 
